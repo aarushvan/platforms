@@ -56,8 +56,7 @@ type onlyComparer struct {
 // (that would be for something like running Linux containers on Windows or
 // FreeBSD), so an OS identity mismatch is an absolute disqualifier.
 func (c *onlyComparer) osIdentity(p specs.Platform) bool {
-	normalized := Normalize(p)
-	if c.platform.OS != normalized.OS {
+	if c.platform.OS != p.OS {
 		return false
 	}
 	return osVersionMatch(c.platform.OS, c.platform.OSVersion, p.OSVersion)
@@ -66,7 +65,7 @@ func (c *onlyComparer) osIdentity(p specs.Platform) bool {
 // featuresOK reports whether p's OS features (ignoring win32k on Windows,
 // which is missing on Nano Server) are a subset of c.platform's.
 func (c *onlyComparer) featuresOK(p specs.Platform) bool {
-	features := c.stripIgnoredFeatures(Normalize(p).OSFeatures)
+	features := c.stripIgnoredFeatures(p.OSFeatures)
 	return osFeaturesSubset(features, c.platform.OSFeatures)
 }
 
@@ -75,7 +74,7 @@ func (c *onlyComparer) featuresOK(p specs.Platform) bool {
 // tied: a candidate's extra features should only count in its favor to the
 // extent the host actually declares them.
 func (c *onlyComparer) featureOverlap(p specs.Platform) int {
-	features := c.stripIgnoredFeatures(Normalize(p).OSFeatures)
+	features := c.stripIgnoredFeatures(p.OSFeatures)
 	have := c.platform.OSFeatures
 	n, j := 0, 0
 	for _, f := range features {
@@ -122,8 +121,7 @@ func fallbackArch(hostArch string) string {
 // arm64VariantMatch for its cross-generation offset. Any other architecture
 // falls back to genericVariantMatch's prefix/number/suffix comparison (e.g.
 // ppc64le's "powerN", riscv64's "rvaNNu64").
-func (c *onlyComparer) archMatch(p specs.Platform) bool {
-	normalized := Normalize(p)
+func (c *onlyComparer) archMatch(normalized specs.Platform) bool {
 	if normalized.Architecture == c.platform.Architecture {
 		switch c.platform.Architecture {
 		case "amd64":
@@ -152,6 +150,7 @@ func (c *onlyComparer) archMatch(p specs.Platform) bool {
 }
 
 func (c *onlyComparer) Match(p specs.Platform) bool {
+	p = Normalize(p)
 	return c.osIdentity(p) && c.featuresOK(p) && c.archMatch(p)
 }
 
@@ -211,7 +210,7 @@ func (c *onlyComparer) compare(p1, p2 specs.Platform) int {
 
 	// Tied on everything above: prefer the one whose OS features overlap
 	// more with what the host actually declares.
-	return cmp.Compare(c.featureOverlap(p2), c.featureOverlap(p1))
+	return cmp.Compare(c.featureOverlap(n2), c.featureOverlap(n1))
 }
 
 // OnlyOS returns a match comparer that matches only platforms with the same

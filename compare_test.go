@@ -952,3 +952,20 @@ func TestCompareOSFeatures(t *testing.T) {
 		})
 	}
 }
+
+func BenchmarkOnly(b *testing.B) {
+	for _, spec := range []string{"linux/amd64", "windows(10.0.20348.0+win32k)/amd64"} {
+		p := MustParse(spec)
+		m := Only(p)
+		b.Run("Match/"+spec, func(b *testing.B) {
+			for b.Loop() {
+				m.Match(p)
+			}
+		})
+		b.Run("Less/"+spec, func(b *testing.B) {
+			for b.Loop() {
+				m.Less(p, p)
+			}
+		})
+	}
+}
